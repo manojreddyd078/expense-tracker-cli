@@ -16,6 +16,8 @@ from expense_tracker.database import (
 )
 from expense_tracker.categories import SUPPORTED_CATEGORIES
 from expense_tracker.expense import Expense
+from expense_tracker.reports import monthly_summary
+from expense_tracker.utils import format_cents
 
 DB_ENV_VAR = "EXPENSE_TRACKER_DB"
 DEFAULT_DB_PATH = Path.cwd() / "data" / "expenses.db"
@@ -45,6 +47,9 @@ def build_parser() -> argparse.ArgumentParser:
     delete = commands.add_parser("delete", help="Delete an expense")
     delete.add_argument("id", type=int)
     commands.add_parser("categories", help="List supported categories")
+    summary = commands.add_parser("summary", help="Summarize one calendar month")
+    summary.add_argument("year", type=int)
+    summary.add_argument("month", type=int)
     return parser
 
 
@@ -98,6 +103,12 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"Expense #{args.id} not found.", file=sys.stderr)
                 return 1
             print(f"Deleted expense #{args.id}.")
+        elif args.command == "summary":
+            result = monthly_summary(database_path, args.year, args.month)
+            print(
+                f"Summary for {result.year:04d}-{result.month:02d}: "
+                f"{result.count} expense(s), {format_cents(result.total_cents)} total."
+            )
         return 0
     except (ValueError, TypeError, sqlite3.Error) as error:
         print(f"Error: {error}", file=sys.stderr)
