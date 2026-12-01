@@ -16,7 +16,7 @@ from expense_tracker.database import (
 )
 from expense_tracker.categories import SUPPORTED_CATEGORIES
 from expense_tracker.expense import Expense
-from expense_tracker.reports import monthly_summary
+from expense_tracker.reports import category_breakdown, monthly_summary
 from expense_tracker.utils import format_cents
 
 DB_ENV_VAR = "EXPENSE_TRACKER_DB"
@@ -50,6 +50,9 @@ def build_parser() -> argparse.ArgumentParser:
     summary = commands.add_parser("summary", help="Summarize one calendar month")
     summary.add_argument("year", type=int)
     summary.add_argument("month", type=int)
+    breakdown = commands.add_parser("breakdown", help="Show category totals for one month")
+    breakdown.add_argument("year", type=int)
+    breakdown.add_argument("month", type=int)
     return parser
 
 
@@ -109,6 +112,16 @@ def main(argv: list[str] | None = None) -> int:
                 f"Summary for {result.year:04d}-{result.month:02d}: "
                 f"{result.count} expense(s), {format_cents(result.total_cents)} total."
             )
+        elif args.command == "breakdown":
+            rows = category_breakdown(database_path, args.year, args.month)
+            total_cents = sum(row.total_cents for row in rows)
+            print(f"Category breakdown for {args.year:04d}-{args.month:02d}")
+            print("Category          Total       Percent")
+            print("----------------  ----------  -------")
+            for row in rows:
+                print(f"{row.category:<16} {format_cents(row.total_cents):>10}  {row.percentage:>6.2f}%")
+            print("----------------  ----------  -------")
+            print(f"Overall total: {format_cents(total_cents)}")
         return 0
     except (ValueError, TypeError, sqlite3.Error) as error:
         print(f"Error: {error}", file=sys.stderr)
