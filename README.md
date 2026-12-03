@@ -20,3 +20,10 @@ The optional `--db` argument selects a database path. If omitted, the CLI uses
 
 Database operations and expense management are not implemented yet.
 
+### JSON format
+
+JSON export/import uses a list of records. Each record has exactly these string
+fields: `amount`, `category`, `description`, and `date`. Amounts are decimal
+strings such as `12.50`, and dates use ISO `YYYY-MM-DD` format. JSON and CSV
+both use the same SQLite database and validation rules.
+

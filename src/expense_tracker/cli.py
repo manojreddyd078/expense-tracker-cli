@@ -16,6 +16,7 @@ from expense_tracker.database import (
 )
 from expense_tracker.categories import SUPPORTED_CATEGORIES
 from expense_tracker.csv_io import export_csv, import_csv
+from expense_tracker.json_io import export_json, import_json
 from expense_tracker.expense import Expense
 from expense_tracker.reports import category_breakdown, monthly_summary
 from expense_tracker.utils import format_cents
@@ -56,8 +57,10 @@ def build_parser() -> argparse.ArgumentParser:
     breakdown.add_argument("month", type=int)
     export = commands.add_parser("export", help="Export expenses to CSV")
     export.add_argument("file", type=Path)
+    export.add_argument("--format", choices=("csv", "json"), required=True)
     import_command = commands.add_parser("import", help="Import expenses from CSV")
     import_command.add_argument("file", type=Path)
+    import_command.add_argument("--format", choices=("csv", "json"), required=True)
     return parser
 
 
@@ -128,10 +131,10 @@ def main(argv: list[str] | None = None) -> int:
             print("----------------  ----------  -------")
             print(f"Overall total: {format_cents(total_cents)}")
         elif args.command == "export":
-            count = export_csv(database_path, args.file)
+            count = export_csv(database_path, args.file) if args.format == "csv" else export_json(database_path, args.file)
             print(f"Exported {count} expense(s) to {args.file}.")
         elif args.command == "import":
-            count = import_csv(database_path, args.file)
+            count = import_csv(database_path, args.file) if args.format == "csv" else import_json(database_path, args.file)
             print(f"Imported {count} expense(s) from {args.file}.")
         return 0
     except (ValueError, TypeError, sqlite3.Error) as error:

@@ -11,6 +11,22 @@ from expense_tracker.utils import format_cents
 CSV_HEADERS = ("amount", "category", "description", "date")
 
 
+def _insert_expenses_transactionally(database_path: str | Path, expenses: list[Expense]) -> int:
+    """Insert prevalidated expenses in one transaction."""
+    initialize_schema(database_path)
+    with database_connection(database_path) as connection:
+        try:
+            connection.executemany(
+                "INSERT INTO expenses (amount_cents, category, description, date) VALUES (?, ?, ?, ?)",
+                [(item.amount_cents, item.category, item.description, item.date_iso) for item in expenses],
+            )
+            connection.commit()
+        except Exception:
+            connection.rollback()
+            raise
+    return len(expenses)
+
+
 def export_csv(database_path: str | Path, csv_path: str | Path) -> int:
     """Export expenses with a stable header and ISO dates."""
     destination = Path(csv_path)
@@ -47,15 +63,4 @@ def import_csv(database_path: str | Path, csv_path: str | Path) -> int:
             except (ValueError, TypeError) as error:
                 raise ValueError(f"row {row_number}: {error}") from error
 
-    initialize_schema(database_path)
-    with database_connection(database_path) as connection:
-        try:
-            connection.executemany(
-                "INSERT INTO expenses (amount_cents, category, description, date) VALUES (?, ?, ?, ?)",
-                [(item.amount_cents, item.category, item.description, item.date_iso) for item in expenses],
-            )
-            connection.commit()
-        except Exception:
-            connection.rollback()
-            raise
-    return len(expenses)
+    return _insert_expenses_transactionally(database_path, expenses)
