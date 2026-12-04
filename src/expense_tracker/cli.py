@@ -140,3 +140,7 @@ def main(argv: list[str] | None = None) -> int:
     except (ValueError, TypeError, sqlite3.Error) as error:
         print(f"Error: {error}", file=sys.stderr)
         return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
