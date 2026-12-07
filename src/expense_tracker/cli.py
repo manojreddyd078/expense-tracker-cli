@@ -1,6 +1,7 @@
 """Command-line interface for the expense tracker."""
 
 import argparse
+import csv
 import os
 from pathlib import Path
 import sqlite3
@@ -25,6 +26,17 @@ DB_ENV_VAR = "EXPENSE_TRACKER_DB"
 DEFAULT_DB_PATH = Path.cwd() / "data" / "expenses.db"
 
 
+def positive_id(value: str) -> int:
+    """Parse a strictly positive expense ID for CLI commands."""
+    try:
+        parsed = int(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError("ID must be a positive integer") from None
+    if parsed <= 0:
+        raise argparse.ArgumentTypeError("ID must be a positive integer")
+    return parsed
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="expense-tracker")
     parser.add_argument("--db", type=Path, help=f"Database path (overrides ${DB_ENV_VAR}).")
@@ -39,15 +51,15 @@ def build_parser() -> argparse.ArgumentParser:
     listing.add_argument("--start-date")
     listing.add_argument("--end-date")
     show = commands.add_parser("show", help="Show one expense")
-    show.add_argument("id", type=int)
+    show.add_argument("id", type=positive_id)
     update = commands.add_parser("update", help="Update an expense")
-    update.add_argument("id", type=int)
+    update.add_argument("id", type=positive_id)
     update.add_argument("--amount")
     update.add_argument("--category")
     update.add_argument("--description")
     update.add_argument("--date")
     delete = commands.add_parser("delete", help="Delete an expense")
-    delete.add_argument("id", type=int)
+    delete.add_argument("id", type=positive_id)
     commands.add_parser("categories", help="List supported categories")
     summary = commands.add_parser("summary", help="Summarize one calendar month")
     summary.add_argument("year", type=int)
@@ -83,8 +95,8 @@ def main(argv: list[str] | None = None) -> int:
             print(f"- {category}")
         return 0
     database_path = resolve_db_path(args.db)
-    initialize_schema(database_path)
     try:
+        initialize_schema(database_path)
         if args.command == "add":
             expense_id = insert_expense(database_path, Expense(args.amount, args.category, args.description, args.date))
             print(f"Added expense #{expense_id}.")
@@ -137,7 +149,7 @@ def main(argv: list[str] | None = None) -> int:
             count = import_csv(database_path, args.file) if args.format == "csv" else import_json(database_path, args.file)
             print(f"Imported {count} expense(s) from {args.file}.")
         return 0
-    except (ValueError, TypeError, sqlite3.Error) as error:
+    except (ValueError, TypeError, OSError, UnicodeError, csv.Error, sqlite3.Error) as error:
         print(f"Error: {error}", file=sys.stderr)
         return 2
 

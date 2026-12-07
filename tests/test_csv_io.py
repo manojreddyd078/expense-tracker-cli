@@ -45,3 +45,17 @@ def test_csv_import_rejects_bad_input_without_partial_changes(tmp_path, content)
         import_csv(database_path, csv_path)
 
     assert list_expenses(database_path) == []
+
+
+def test_csv_import_rejects_extra_columns_without_writing(tmp_path):
+    path = tmp_path / "extra.csv"
+    path.write_text(
+        "amount,category,description,date\n1.00,food,ok,2026-12-01,unexpected\n",
+        encoding="utf-8",
+    )
+    database = tmp_path / "target.db"
+    initialize_schema(database)
+
+    with pytest.raises(ValueError):
+        import_csv(database, path)
+    assert list_expenses(database) == []
