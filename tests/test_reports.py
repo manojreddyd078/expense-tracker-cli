@@ -66,3 +66,16 @@ def test_category_breakdown_rounds_with_decimal_and_empty_month(tmp_path):
 
     assert [row.percentage for row in rows] == [Decimal("33.33")] * 3
     assert category_breakdown(path, 2026, 6) == []
+
+
+def test_category_breakdown_uses_exact_month_boundaries(tmp_path):
+    path = tmp_path / "summary.db"
+    initialize_schema(path)
+    insert_expense(path, Expense("1.00", "food", "Previous", "2026-01-31"))
+    insert_expense(path, Expense("2.00", "food", "First", "2026-02-01"))
+    insert_expense(path, Expense("3.00", "food", "Last", "2026-02-28"))
+    insert_expense(path, Expense("4.00", "food", "Next", "2026-03-01"))
+
+    result = monthly_summary(path, 2026, 2)
+
+    assert (result.count, result.total_cents) == (2, 500)

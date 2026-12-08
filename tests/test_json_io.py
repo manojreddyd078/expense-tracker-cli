@@ -44,3 +44,21 @@ def test_json_import_rejects_malformed_or_invalid_records(tmp_path, payload):
     with pytest.raises(ValueError):
         import_json(database, path)
     assert list_expenses(database) == []
+
+
+def test_json_import_is_atomic_when_a_later_record_is_invalid(tmp_path):
+    path = tmp_path / "input.json"
+    path.write_text(
+        json.dumps([
+            {"amount": "1.00", "category": "food", "description": "valid", "date": "2026-12-03"},
+            {"amount": "0.00", "category": "food", "description": "invalid", "date": "2026-12-03"},
+        ]),
+        encoding="utf-8",
+    )
+    database = tmp_path / "target.db"
+    initialize_schema(database)
+
+    with pytest.raises(ValueError):
+        import_json(database, path)
+
+    assert list_expenses(database) == []

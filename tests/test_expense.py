@@ -47,3 +47,20 @@ def test_category_is_normalized_case_insensitively():
 def test_unsupported_category_is_rejected():
     with pytest.raises(ValueError, match="unsupported category"):
         validate_category("vacation")
+
+
+@pytest.mark.parametrize("value", ["", "abc", "NaN", "Infinity", True])
+def test_invalid_amount_values_are_rejected(value):
+    with pytest.raises(ValueError):
+        parse_amount_to_cents(value)
+
+
+@pytest.mark.parametrize("value", ["", "2026-02-30", "12/01/2026", None])
+def test_invalid_dates_are_rejected(value):
+    with pytest.raises(ValueError):
+        parse_iso_date(value)
+
+
+def test_amount_conversion_preserves_exact_cent_boundaries():
+    assert parse_amount_to_cents("0.01") == 1
+    assert parse_amount_to_cents("999999999.99") == 99999999999

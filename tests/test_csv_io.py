@@ -59,3 +59,20 @@ def test_csv_import_rejects_extra_columns_without_writing(tmp_path):
     with pytest.raises(ValueError):
         import_csv(database, path)
     assert list_expenses(database) == []
+
+
+def test_csv_import_is_atomic_when_a_later_record_is_invalid(tmp_path):
+    path = tmp_path / "input.csv"
+    path.write_text(
+        "amount,category,description,date\n"
+        "1.00,food,valid,2026-12-03\n"
+        "0.00,food,invalid,2026-12-03\n",
+        encoding="utf-8",
+    )
+    database = tmp_path / "target.db"
+    initialize_schema(database)
+
+    with pytest.raises(ValueError):
+        import_csv(database, path)
+
+    assert list_expenses(database) == []

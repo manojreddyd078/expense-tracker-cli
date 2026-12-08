@@ -68,3 +68,20 @@ def test_categories_command_lists_supported_values(capsys, tmp_path):
     assert "food" in output
     assert "transport" in output
     assert not (tmp_path / "unused.db").exists()
+
+
+def test_cli_help_lists_all_supported_commands(capsys):
+    with pytest.raises(SystemExit) as result:
+        main(["--help"])
+
+    assert result.value.code == 0
+    output = capsys.readouterr().out
+    for command in ("add", "list", "show", "update", "delete", "summary", "breakdown", "import", "export"):
+        assert command in output
+
+
+def test_cli_rejects_missing_required_subcommand():
+    with pytest.raises(SystemExit) as result:
+        main([])
+
+    assert result.value.code == 2
