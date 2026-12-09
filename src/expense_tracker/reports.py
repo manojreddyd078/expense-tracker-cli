@@ -3,10 +3,9 @@
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
-import sqlite3
 from decimal import Decimal, ROUND_HALF_UP
 
-from expense_tracker.database import _prepare_database_path
+from expense_tracker.database import database_connection
 
 
 @dataclass(frozen=True)
@@ -28,43 +27,42 @@ class CategorySummary:
     percentage: Decimal
 
 
-def monthly_summary(path: str | Path, year: int, month: int) -> MonthlySummary:
-    """Aggregate expenses within a calendar-safe half-open month interval."""
+def _month_bounds(year: int, month: int) -> tuple[str, str]:
+    """Return the ISO date interval for a valid calendar month."""
     try:
         start = date(year, month, 1)
         next_month = date(year + (month == 12), 1 if month == 12 else month + 1, 1)
     except (TypeError, ValueError, OverflowError):
         raise ValueError("year and month must define a valid calendar month") from None
+    return start.isoformat(), next_month.isoformat()
 
-    connection = sqlite3.connect(_prepare_database_path(path))
-    try:
+
+def monthly_summary(path: str | Path, year: int, month: int) -> MonthlySummary:
+    """Aggregate expenses within a calendar-safe half-open month interval."""
+    start, end = _month_bounds(year, month)
+
+    with database_connection(path) as connection:
         row = connection.execute(
             "SELECT COUNT(*), COALESCE(SUM(amount_cents), 0) "
             "FROM expenses WHERE date >= ? AND date < ?",
-            (start.isoformat(), next_month.isoformat()),
+            (start, end),
         ).fetchone()
-    finally:
-        connection.close()
     return MonthlySummary(year, month, int(row[0]), int(row[1]))
 
 
 def category_breakdown(path: str | Path, year: int, month: int) -> list[CategorySummary]:
     """Return category totals and rounded percentages for one calendar month."""
-    summary = monthly_summary(path, year, month)
-    start = date(year, month, 1)
-    next_month = date(year + (month == 12), 1 if month == 12 else month + 1, 1)
-    connection = sqlite3.connect(_prepare_database_path(path))
-    try:
+    start, end = _month_bounds(year, month)
+    with database_connection(path) as connection:
         rows = connection.execute(
             "SELECT category, SUM(amount_cents) FROM expenses "
             "WHERE date >= ? AND date < ? GROUP BY category ORDER BY category ASC",
-            (start.isoformat(), next_month.isoformat()),
+            (start, end),
         ).fetchall()
-    finally:
-        connection.close()
-    if summary.total_cents == 0:
+    total_cents = sum(int(cents) for _, cents in rows)
+    if total_cents == 0:
         return []
-    total = Decimal(summary.total_cents)
+    total = Decimal(total_cents)
     return [
         CategorySummary(
             category=str(category),

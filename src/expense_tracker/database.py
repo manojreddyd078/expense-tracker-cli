@@ -20,6 +20,12 @@ CREATE TABLE IF NOT EXISTS expenses (
 )
 """
 
+INDEX_SQL = (
+    "CREATE INDEX IF NOT EXISTS idx_expenses_date_id ON expenses (date, id)",
+    "CREATE INDEX IF NOT EXISTS idx_expenses_category_date_id "
+    "ON expenses (category, date, id)",
+)
+
 
 def _prepare_database_path(path: str | Path) -> str:
     """Create a database parent directory and return a SQLite-compatible path."""
@@ -43,6 +49,8 @@ def initialize_schema(path: str | Path) -> None:
     """Create the expenses table if it does not already exist."""
     with database_connection(path) as connection:
         connection.execute(SCHEMA_SQL)
+        for statement in INDEX_SQL:
+            connection.execute(statement)
         connection.commit()
 
 
