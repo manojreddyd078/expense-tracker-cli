@@ -40,7 +40,7 @@ def positive_id(value: str) -> int:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="expense-tracker")
     parser.add_argument("--db", type=Path, help=f"Database path (overrides ${DB_ENV_VAR}).")
-    commands = parser.add_subparsers(dest="command", required=True)
+    commands = parser.add_subparsers(dest="command")
     add = commands.add_parser("add", help="Add an expense")
     add.add_argument("amount")
     add.add_argument("category")
@@ -88,7 +88,10 @@ def _display(expense: Expense) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = build_parser().parse_args(argv)
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    if args.command is None:
+        parser.error("the following arguments are required: command")
     if args.command == "categories":
         print("Supported categories:")
         for category in SUPPORTED_CATEGORIES:

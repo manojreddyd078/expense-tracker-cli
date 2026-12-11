@@ -5,3 +5,8 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 
+# Python test and bytecode caches
+.pytest_cache/
+__pycache__/
+*.pyc
+

@@ -174,7 +174,7 @@ def test_update_expense_changes_only_requested_fields(tmp_path):
     updated = get_expense(database_path, expense_id)
     assert updated is not None
     assert updated.amount_cents == 1250
-    assert updated.category == "travel"
+    assert updated.category == "transport"
     assert updated.description == "Lunch"
     assert updated.date_iso == "2026-11-20"
 
